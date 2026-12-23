@@ -64,67 +64,82 @@ public function submit(Request $request)
     $submittedAnswers = $request->input('answers');
 
     $exam = Exam::with('questions')->findOrFail($examId);
-    $score = 0;
-
     $this->createExamAttemptTable($examId);
     $tableName = 'exam_attempt_' . $examId;
 
-    foreach ($exam->questions as $question) {
-        $answered = $submittedAnswers[$question->id] ?? null;
-
-      
-        if ($answered === $question->correct_answer) {
-            $score += $question->marks;
+    // The first submission is final. The row lock also stops two submissions sent at the same moment.
+    $rank = DB::transaction(function () use ($user, $exam, $examId, $submittedAnswers, $tableName) {
+        $attempt = DB::table($tableName)->where('user_id', $user->id)->lockForUpdate()->first();
+        if ($attempt && $attempt->submitted) {
+            return null;
         }
 
-        DB::table('student_answers')->updateOrInsert(
+        $score = 0;
+
+        foreach ($exam->questions as $question) {
+            $answered = $submittedAnswers[$question->id] ?? null;
+
+      
+            if ($answered === $question->correct_answer) {
+                $score += $question->marks;
+            }
+
+            DB::table('student_answers')->updateOrInsert(
+                [
+                    'user_id' => $user->id,
+                    'exam_id' => $examId,
+                    'question_id' => $question->id,
+                ],
+                [
+                    'answer' => $answered,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]
+            );
+        }
+
+   
+        DB::table($tableName)->updateOrInsert(
+            ['user_id' => $user->id],
             [
-                'user_id' => $user->id,
                 'exam_id' => $examId,
-                'question_id' => $question->id,
-            ],
-            [
-                'answer' => $answered,
-                'created_at' => now(),
+                'score' => $score,
+                'submitted' => true,
                 'updated_at' => now(),
             ]
         );
-    }
 
    
-    DB::table($tableName)->updateOrInsert(
-        ['user_id' => $user->id],
-        [
-            'exam_id' => $examId,
-            'score' => $score,
-            'submitted' => true,
-            'updated_at' => now(),
-        ]
-    );
+        $scores = DB::table($tableName)
+            ->where('submitted', true)
+            ->orderByDesc('score')
+            ->pluck('score');
 
-   
-    $scores = DB::table($tableName)
-        ->where('submitted', true)
-        ->orderByDesc('score')
-        ->pluck('score');
+        $rank = $scores->search($score) + 1;
 
-    $rank = $scores->search($score) + 1;
-
-    DB::table($tableName)->where('user_id', $user->id)->update([
-        'rank' => $rank,
-    ]);
-
-   
-    Application::updateOrInsert(
-        ['user_id' => $user->id, 'exam_id' => $examId],
-        [
-            'name' => $user->name,
-            'roll_no' => $user->roll_no ?? 'N/A',
-            'score' => $score,
+        DB::table($tableName)->where('user_id', $user->id)->update([
             'rank' => $rank,
-            'submitted' => true,
-        ]
-    );
+        ]);
+
+   
+        Application::updateOrInsert(
+            ['user_id' => $user->id, 'exam_id' => $examId],
+            [
+                'name' => $user->name,
+                'roll_no' => $user->roll_no ?? 'N/A',
+                'score' => $score,
+                'rank' => $rank,
+                'submitted' => true,
+            ]
+        );
+
+        return $rank;
+    });
+
+    if ($rank === null) {
+        return redirect()->route('student.dashboard')
+            ->with('error', 'You have already submitted this exam. Your first submission was kept.');
+    }
 
     return redirect()->route('student.dashboard')
         ->with('success', 'Exam submitted successfully. Your Rank: ' . $rank);
