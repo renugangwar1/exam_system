@@ -146,47 +146,6 @@ public function toggleExamStatus($id)
 
     return back()->with('success', 'Exam status updated successfully.');
 }
-public function publishResults()
-{
-    $exams = Exam::all();
-    $hasSubmitted = false;
-
-    foreach ($exams as $exam) {
-        $tableName = 'exam_attempt_' . $exam->id;
-
-        if (\Schema::hasTable($tableName)) {
-            $submitted = \DB::table($tableName)->where('submitted', true)->get();
-
-            if ($submitted->isNotEmpty()) {
-                $hasSubmitted = true;
-
-                $alreadyPublished = $submitted->first()->published ?? false;
-                $newState = !$alreadyPublished;
-
-              
-                \DB::table($tableName)->where('submitted', true)->update(['published' => $newState]);
-
-                if ($newState) {
-                    // Assign ranks
-                    $ranked = $submitted->sortByDesc('score')->values();
-                    foreach ($ranked as $index => $attempt) {
-                        \DB::table($tableName)->where('id', $attempt->id)->update(['rank' => $index + 1]);
-                    }
-                } else {
-                    // Unpublish: remove ranks
-                    \DB::table($tableName)->where('submitted', true)->update(['rank' => null]);
-                }
-            }
-        }
-    }
-
-    if (!$hasSubmitted) {
-        return redirect()->back()->with('error', 'No submitted results found.');
-    }
-
-    return redirect()->back()->with('success', 'Results ' . ($newState ? 'published' : 'unpublished') . ' successfully.');
-}
-
 public function destroyUser($id)
 {
     $user = User::findOrFail($id);

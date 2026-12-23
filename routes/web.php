@@ -56,9 +56,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::get('/download-template', [AdminDashboardController::class, 'downloadTemplate'])->name('admin.download_template');
 Route::delete('/exam/{id}', [AdminDashboardController::class, 'deleteExam'])->name('admin.delete_exam');
 Route::post('/toggle-exam-status/{id}', [AdminDashboardController::class, 'toggleExamStatus'])->name('admin.toggle_exam_status');
-Route::post('/publish-results', [App\Http\Controllers\AdminDashboardController::class, 'publishResults'])->name('admin.publish.results');
 Route::post('/publish-results', [ExamController::class, 'publishResults'])->name('admin.publish.results');
-Route::get('/exam-results/{examId}', [ExamController::class, 'viewExamResults'])->name('admin.exam.results');
 Route::get('/exam/{examId}/answersheet/{userId}', [ExamController::class, 'downloadAnswerSheet'])->name('admin.download.answersheet');
 Route::delete('/users/{id}', [AdminDashboardController::class, 'destroyUser'])->name('users.destroy');
 Route::delete('/applications/{id}', [AdminDashboardController::class, 'destroyApplication'])->name('applications.destroy');

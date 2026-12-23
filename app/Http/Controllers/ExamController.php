@@ -147,25 +147,6 @@ public function submit(Request $request)
 
 
 
-public function viewExamResults($examId)
-{
-    $tableName = 'exam_attempt_' . $examId;
-
-    if (!Schema::hasTable($tableName)) {
-        abort(404, 'Result table not found.');
-    }
-
-    $results = DB::table($tableName)
-        ->join('users', 'users.id', '=', $tableName . '.user_id')
-        ->select('users.name', 'users.roll_no', $tableName . '.*')
-        ->where('submitted', true)
-        ->where('published', true)
-        ->orderBy('rank')
-        ->get();
-
-    return view('admin.exam_results', compact('results', 'examId'));
-}
-
 // public function publishResults()
 // {
 //     // Publish all submitted attempts (customize condition if needed)
