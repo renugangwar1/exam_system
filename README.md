@@ -89,6 +89,6 @@ The first row is the heading and is skipped. Each row after it is one question:
 ## Good to know
 
 - Exams have no time limit yet.
-- Students see their rank so far as soon as they submit. The score and final rank appear after the results are published.
+- The first submission is final. Submitting the same exam again changes nothing.
 - Every question must be answered before the exam can be submitted.
 - Each exam gets its own table for attempts (`exam_attempt_<id>`), created when the first student starts it. This part needs MySQL or MariaDB.
