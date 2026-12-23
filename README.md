@@ -46,12 +46,15 @@ You need PHP 8.1 or newer (with the `gd` and `zip` extensions), Composer and MyS
    php artisan key:generate
    ```
 
-3. Create an empty MySQL database, then set its name and login in `.env`:
+3. Create an empty MySQL database, then set its name and login in `.env`, along with the login you want for the first admin:
 
    ```env
    DB_DATABASE=exam_system
    DB_USERNAME=root
    DB_PASSWORD=
+
+   ADMIN_EMAIL=you@example.com
+   ADMIN_PASSWORD=choose-a-strong-password
    ```
 
 4. Create the tables and the first admin account:
@@ -66,7 +69,7 @@ You need PHP 8.1 or newer (with the `gd` and `zip` extensions), Composer and MyS
    php artisan serve
    ```
 
-The admin login is set in [`database/seeders/AdminUserSeeder.php`](database/seeders/AdminUserSeeder.php). **Change the email and password there before you run step 4** on any computer other people can reach.
+If you leave `ADMIN_PASSWORD` empty, step 4 creates a random password and shows it once.
 
 ## Running an exam
 
